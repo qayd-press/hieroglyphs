@@ -104,26 +104,32 @@ function draw(){
   const words=raw.split(/\s+/).slice(0,4);
   let all=[];words.forEach((w,i)=>{if(i)all.push(null);all.push(...glyphsFor(w));});
   if(!all.filter(Boolean).length)all=glyphsFor(u.ex);
-  // each name keeps its own row; shrink glyphs to fit the width
-  const MAXW=830;let size=150,rows,lh,bh;
+  // fill the cartouche with the biggest glyphs that fit width and card height
+  const MAXW=860, MAXH=800;
   const gw=(g,sz)=>{ctx.font=sz+"px 'Noto Sans Egyptian Hieroglyphs'";return Math.max(ctx.measureText(g).width,sz*0.3);};
   const groups=[];{let cur=[];for(const g of all){if(g===null){if(cur.length)groups.push(cur);cur=[];}else cur.push(g);}if(cur.length)groups.push(cur);}
   const wordW=(grp,sz)=>grp.reduce((t,g,i)=>t+gw(g,sz)+(i?sz*0.12:0),0);
-  const singleFit=(()=>{for(let t=150;t>=40;t-=5){if(Math.max(...groups.map(g=>wordW(g,t)))<=MAXW)return t;}return 40;})();
-  const pairFloor=Math.max(100,Math.round(singleFit*0.85));
-  for(;;size-=5){
-    const ws=groups.map(g=>wordW(g,size));
-    const together=ws.reduce((t,w)=>t+w,0)+size*0.6*(ws.length-1);
-    if(groups.length>1&&size>=pairFloor&&together<=MAXW){rows=[{g:groups.flatMap((g,i)=>i?[null,...g]:g),w:together}];}
-    else if(Math.max(...ws)<=MAXW||size<=40){rows=groups.map((g,i)=>({g:g,w:ws[i]}));}
-    else continue;
-    lh=size*(rows.length===2?1.95:1.65);bh=rows.length*lh+90;
-    if(bh<=720||size<=40)break;
-  }
+  const build=(sz)=>{
+    const out=[];let cur=[],cw=0;
+    const flush=()=>{if(cur.length)out.push({g:cur,w:cw});cur=[];cw=0;};
+    groups.forEach(grp=>{
+      const w1=wordW(grp,sz),sp=sz*0.6;
+      if(cur.length&&cw+sp+w1<=MAXW){cur=cur.concat([null,...grp]);cw+=sp+w1;return;}
+      if(w1<=MAXW){flush();cur=grp.slice();cw=w1;return;}
+      flush();
+      grp.forEach(gph=>{const wg=gw(gph,sz),add=(cur.length?sz*0.12:0)+wg;if(cur.length&&cw+add>MAXW)flush();cw+=(cur.length?sz*0.12:0)+gw(gph,sz);cur.push(gph);});
+    });
+    flush();
+    return out;
+  };
+  let size=150,rows,lh,bh;
+  const fits=(sz)=>{rows=build(sz);lh=sz*1.62;bh=rows.length*lh+90;return bh<=MAXH;};
+  for(size=150;size>=40;size-=5){if(fits(size))break;}
+  if(size<40){size=40;fits(40);}
   const gap=size*0.12;
   const widest=Math.max(...rows.map(r=>r.w),size);
-  const bw=Math.min(960,widest+130);
-  const cx=W/2,cy=Math.min(700,1010-bh/2),x0=cx-bw/2,y0=cy-bh/2;
+  const bw=Math.min(980,widest+120);
+  const cx=W/2,cy=695,x0=cx-bw/2,y0=cy-bh/2;
   ctx.lineWidth=10;ctx.strokeStyle="#d4a73a";ctx.fillStyle="#e9d5a10d";
   rr(x0,y0,bw,bh,Math.min(bh/2,120));ctx.fill();ctx.stroke();
   const barX=x0+bw-34;ctx.beginPath();ctx.moveTo(barX,y0+14);ctx.lineTo(barX,y0+bh-14);ctx.stroke();
@@ -136,7 +142,7 @@ function draw(){
   // name in plain letters
   ctx.fillStyle="#d4a73a";ctx.font="700 54px 'Noto Sans Arabic', Cairo, sans-serif";
   ctx.direction=/[\u0600-\u06ff]/.test(raw)?"rtl":"ltr";
-  ctx.fillText(raw,W/2,Math.min(y0+bh+110,1130));ctx.direction="ltr";
+  ctx.fillText(raw,W/2,Math.min(y0+bh+70,1160));ctx.direction="ltr";
   ctx.fillStyle="#e9d5a199";ctx.font="28px 'Noto Sans Arabic', Cairo, sans-serif";
   ctx.fillText("≈ "+(L==="ar"?"تمثيل صوتي تقريبي":"approximate phonetic rendering"),W/2,H-120);
 }
