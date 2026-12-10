@@ -132,7 +132,7 @@ function draw(){
   const cx=W/2,cy=695,x0=cx-bw/2,y0=cy-bh/2;
   ctx.lineWidth=10;ctx.strokeStyle="#d4a73a";ctx.fillStyle="#e9d5a10d";
   rr(x0,y0,bw,bh,Math.min(bh/2,120));ctx.fill();ctx.stroke();
-  const barX=x0+bw-34;ctx.beginPath();ctx.moveTo(barX,y0+14);ctx.lineTo(barX,y0+bh-14);ctx.stroke();
+  const barX=x0+bw-34;ctx.save();rr(x0,y0,bw,bh,Math.min(bh/2,120));ctx.clip();ctx.beginPath();ctx.moveTo(barX,y0+6);ctx.lineTo(barX,y0+bh-6);ctx.stroke();ctx.restore();
   ctx.fillStyle="#f3e2b0";ctx.font=size+"px 'Noto Sans Egyptian Hieroglyphs'";ctx.textAlign="left";
   rows.forEach((r,ri)=>{
     let x=cx-35-r.w/2;
