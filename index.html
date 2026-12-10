@@ -109,23 +109,24 @@ function draw(){
   const gw=(g,sz)=>{ctx.font=sz+"px 'Noto Sans Egyptian Hieroglyphs'";return Math.max(ctx.measureText(g).width,sz*0.3);};
   const groups=[];{let cur=[];for(const g of all){if(g===null){if(cur.length)groups.push(cur);cur=[];}else cur.push(g);}if(cur.length)groups.push(cur);}
   const wordW=(grp,sz)=>grp.reduce((t,g,i)=>t+gw(g,sz)+(i?sz*0.12:0),0);
+  const MIN=80;
   const build=(sz)=>{
-    const out=[];let cur=[],cw=0;
-    const flush=()=>{if(cur.length)out.push({g:cur,w:cw});cur=[];cw=0;};
+    const out=[];
     groups.forEach(grp=>{
-      const w1=wordW(grp,sz),sp=sz*0.6;
-      if(cur.length&&cw+sp+w1<=MAXW){cur=cur.concat([null,...grp]);cw+=sp+w1;return;}
-      if(w1<=MAXW){flush();cur=grp.slice();cw=w1;return;}
-      flush();
-      grp.forEach(gph=>{const wg=gw(gph,sz),add=(cur.length?sz*0.12:0)+wg;if(cur.length&&cw+add>MAXW)flush();cw+=(cur.length?sz*0.12:0)+gw(gph,sz);cur.push(gph);});
+      const w1=wordW(grp,sz);
+      if(w1<=MAXW){out.push({g:grp,w:w1});return;}
+      const k=Math.ceil(w1/MAXW),base=Math.floor(grp.length/k),extra=grp.length%k;
+      let idx=0;
+      for(let r=0;r<k;r++){const take=base+(r<extra?1:0);if(take<=0)continue;const part=grp.slice(idx,idx+take);idx+=take;out.push({g:part,w:wordW(part,sz)});}
     });
-    flush();
     return out;
   };
-  let size=150,rows,lh,bh;
-  const fits=(sz)=>{rows=build(sz);lh=sz*1.62;bh=rows.length*lh+90;return bh<=MAXH;};
-  for(size=150;size>=40;size-=5){if(fits(size))break;}
-  if(size<40){size=40;fits(40);}
+  const oneRowMax=(grp)=>{for(let t=150;t>=MIN;t-=5){if(wordW(grp,t)<=MAXW)return t;}return 0;};
+  const caps=groups.map(oneRowMax).filter(v=>v>0);
+  const cap=caps.length?Math.min(...caps):150;
+  let size=Math.min(150,cap),rows=null,lh,bh;
+  for(;size>=40;size-=5){const r=build(size),h=r.length*size*1.62+90;if(h<=MAXH){rows=r;lh=size*1.62;bh=h;break;}}
+  if(!rows){size=40;rows=build(40);lh=40*1.62;bh=rows.length*lh+90;}
   const gap=size*0.12;
   const widest=Math.max(...rows.map(r=>r.w),size);
   const bw=Math.min(980,widest+120);
